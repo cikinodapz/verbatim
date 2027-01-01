@@ -31,6 +31,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Sun,
   Tag,
   Trash2,
@@ -358,6 +359,7 @@ export function LibraryPage() {
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [addVideosOpen, setAddVideosOpen] = React.useState(false);
   const [addVideosSearch, setAddVideosSearch] = React.useState("");
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -623,12 +625,81 @@ export function LibraryPage() {
     viewType,
   ]);
 
+  const sheetFilterCount =
+    (sourceFilter !== "all" ? 1 : 0) +
+    (paceFilter !== "all" ? 1 : 0) +
+    (durationFilter !== "all" ? 1 : 0) +
+    (statusFilter !== "all" ? 1 : 0) +
+    (sortOption !== "newest" ? 1 : 0);
+
   const activeFilterCount =
     (searchQuery.trim() ? 1 : 0) +
     (sourceFilter !== "all" ? 1 : 0) +
     (paceFilter !== "all" ? 1 : 0) +
     (durationFilter !== "all" ? 1 : 0) +
     (statusFilter !== "all" ? 1 : 0);
+
+  const activeFilterChips = React.useMemo(() => {
+    const chips: Array<{ key: string; label: string; onClear: () => void }> = [];
+    if (sourceFilter !== "all") {
+      const labelMap: Record<SourceType, string> = {
+        manual: "Manual",
+        auto_generated: "Auto caption",
+        whisper_ai: "Local Whisper",
+      };
+      chips.push({
+        key: "source",
+        label: labelMap[sourceFilter],
+        onClear: () => setSourceFilter("all"),
+      });
+    }
+    if (paceFilter !== "all") {
+      const labelMap: Record<Exclude<PaceFilter, "all">, string> = {
+        slow: "Slow (<150 WPM)",
+        medium: "Medium (150 to 185)",
+        fast: "Fast (>185 WPM)",
+      };
+      chips.push({
+        key: "pace",
+        label: labelMap[paceFilter],
+        onClear: () => setPaceFilter("all"),
+      });
+    }
+    if (durationFilter !== "all") {
+      const labelMap: Record<Exclude<DurationFilter, "all">, string> = {
+        short: "Under 5 min",
+        medium: "5 to 15 min",
+        long: "Over 15 min",
+      };
+      chips.push({
+        key: "duration",
+        label: labelMap[durationFilter],
+        onClear: () => setDurationFilter("all"),
+      });
+    }
+    if (statusFilter !== "all") {
+      chips.push({
+        key: "status",
+        label: formatStatusLabel(statusFilter),
+        onClear: () => setStatusFilter("all"),
+      });
+    }
+    if (sortOption !== "newest") {
+      const sortLabels: Record<Exclude<SortOption, "newest">, string> = {
+        wpm_asc: "Sort: WPM low to high",
+        wpm_desc: "Sort: WPM high to low",
+        duration_asc: "Sort: Shortest first",
+        duration_desc: "Sort: Longest first",
+        title_asc: "Sort: Title A to Z",
+      };
+      chips.push({
+        key: "sort",
+        label: sortLabels[sortOption],
+        onClear: () => setSortOption("newest"),
+      });
+    }
+    return chips;
+  }, [sourceFilter, paceFilter, durationFilter, statusFilter, sortOption]);
 
   const resetFilters = React.useCallback(() => {
     setSearchQuery("");
@@ -1509,7 +1580,7 @@ export function LibraryPage() {
           ) : (
             /* Videos Collection View */
             <div className="space-y-4">
-              {/* Search, Filters, Sort & View Toggle */}
+              {/* Unified Search + Filters Button + View Toggle */}
               <div className="space-y-2.5">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <div className="relative flex-1">
@@ -1537,33 +1608,34 @@ export function LibraryPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Select
-                      value={sortOption}
-                      onValueChange={(val) =>
-                        setSortOption((val as SortOption) ?? "newest")
+                    <Button
+                      type="button"
+                      variant={sheetFilterCount > 0 ? "secondary" : "outline"}
+                      size="sm"
+                      onClick={() => setFiltersOpen(true)}
+                      aria-label={
+                        sheetFilterCount > 0
+                          ? `Open filters and sort (${sheetFilterCount} active)`
+                          : "Open filters and sort"
                       }
+                      className={[
+                        "h-11 flex-1 gap-1.5 px-3 text-xs sm:h-9 sm:flex-none",
+                        sheetFilterCount > 0
+                          ? "border-amber-600/45 bg-amber-500/12 text-amber-900 hover:bg-amber-500/20 dark:border-amber-400/45 dark:bg-amber-400/15 dark:text-amber-200 dark:hover:bg-amber-400/25"
+                          : "",
+                      ].join(" ")}
                     >
-                      <SelectTrigger
-                        aria-label="Sort videos"
-                        className="h-11 flex-1 text-xs sm:h-9 sm:w-44 sm:flex-none"
-                      >
-                        <SelectValue placeholder="Sort" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="newest">
-                          {viewType === "playlist" ? "Playlist order" : "Newest"}
-                        </SelectItem>
-                        <SelectItem value="wpm_asc">WPM: Low to high</SelectItem>
-                        <SelectItem value="wpm_desc">WPM: High to low</SelectItem>
-                        <SelectItem value="duration_asc">
-                          Duration: Shortest
-                        </SelectItem>
-                        <SelectItem value="duration_desc">
-                          Duration: Longest
-                        </SelectItem>
-                        <SelectItem value="title_asc">Title: A to Z</SelectItem>
-                      </SelectContent>
-                    </Select>
+                      <SlidersHorizontal
+                        aria-hidden="true"
+                        className="size-3.5"
+                      />
+                      <span>Filters</span>
+                      {sheetFilterCount > 0 && (
+                        <span className="font-mono text-[11px] tabular-nums">
+                          ({sheetFilterCount})
+                        </span>
+                      )}
+                    </Button>
 
                     <div
                       role="group"
@@ -1602,107 +1674,35 @@ export function LibraryPage() {
                   </div>
                 </div>
 
-                {/* Compact Filter Row */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    value={sourceFilter}
-                    onValueChange={(val) =>
-                      setSourceFilter((val as SourceFilter) ?? "all")
-                    }
-                  >
-                    <SelectTrigger
-                      aria-label="Filter by caption source"
-                      className="h-10 w-[calc(50%-0.25rem)] text-xs sm:h-8 sm:w-36"
-                    >
-                      <SelectValue placeholder="Source" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All sources</SelectItem>
-                      <SelectItem value="manual">Manual</SelectItem>
-                      <SelectItem value="auto_generated">Auto caption</SelectItem>
-                      <SelectItem value="whisper_ai">Local Whisper</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  <Select
-                    value={paceFilter}
-                    onValueChange={(val) =>
-                      setPaceFilter((val as PaceFilter) ?? "all")
-                    }
-                  >
-                    <SelectTrigger
-                      aria-label="Filter by speaking pace"
-                      className="h-10 w-[calc(50%-0.25rem)] text-xs sm:h-8 sm:w-40"
-                    >
-                      <SelectValue placeholder="Pace (WPM)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All speeds</SelectItem>
-                      <SelectItem value="slow">Slow (&lt;150 WPM)</SelectItem>
-                      <SelectItem value="medium">
-                        Medium (150 to 185)
-                      </SelectItem>
-                      <SelectItem value="fast">Fast (&gt;185 WPM)</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  <Select
-                    value={durationFilter}
-                    onValueChange={(val) =>
-                      setDurationFilter((val as DurationFilter) ?? "all")
-                    }
-                  >
-                    <SelectTrigger
-                      aria-label="Filter by duration"
-                      className="h-10 w-[calc(50%-0.25rem)] text-xs sm:h-8 sm:w-36"
-                    >
-                      <SelectValue placeholder="Duration" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Any duration</SelectItem>
-                      <SelectItem value="short">Under 5 min</SelectItem>
-                      <SelectItem value="medium">5 to 15 min</SelectItem>
-                      <SelectItem value="long">Over 15 min</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  <Select
-                    value={statusFilter}
-                    onValueChange={(val) =>
-                      setStatusFilter((val as StatusFilter) ?? "all")
-                    }
-                  >
-                    <SelectTrigger
-                      aria-label="Filter by practice status"
-                      className="h-10 w-[calc(50%-0.25rem)] text-xs sm:h-8 sm:w-36"
-                    >
-                      <SelectValue placeholder="Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All status</SelectItem>
-                      <SelectItem value="new">New</SelectItem>
-                      <SelectItem value="in_progress">In progress</SelectItem>
-                      <SelectItem value="done">Shadowed</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  {activeFilterCount > 0 && (
+                {/* Active Filter Chips (only shown when a filter or custom sort is active) */}
+                {activeFilterChips.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {activeFilterChips.map((chip) => (
+                      <button
+                        key={chip.key}
+                        type="button"
+                        onClick={chip.onClear}
+                        aria-label={`Remove filter ${chip.label}`}
+                        className="inline-flex min-h-9 items-center gap-1 rounded-md border border-amber-600/35 bg-amber-500/10 px-2 text-[11px] font-medium text-amber-900 transition-colors hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-amber-400/35 dark:bg-amber-400/12 dark:text-amber-200 dark:hover:bg-amber-400/20 sm:min-h-7"
+                      >
+                        <span>{chip.label}</span>
+                        <X aria-hidden="true" className="size-3" />
+                      </button>
+                    ))}
                     <Button
                       type="button"
                       variant="ghost"
                       size="xs"
                       onClick={resetFilters}
-                      className="h-10 gap-1 px-2.5 text-xs text-muted-foreground hover:text-foreground sm:h-8"
+                      className="h-9 px-2 text-[11px] text-muted-foreground hover:text-foreground sm:h-7"
                     >
-                      <X aria-hidden="true" className="size-3" />
-                      Reset ({activeFilterCount})
+                      Reset all
                     </Button>
-                  )}
-
-                  <span className="ml-auto hidden font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
-                    {filteredVideos.length} shown
-                  </span>
-                </div>
+                    <span className="ml-auto hidden font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
+                      {filteredVideos.length} shown
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Loading Skeleton (only when no local items yet) */}
@@ -2427,6 +2427,251 @@ export function LibraryPage() {
                 );
               })
             )}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Unified Filters & Sort Sheet */}
+      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <SheetContent
+          side="right"
+          className="flex h-full w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-sm"
+        >
+          <SheetHeader className="shrink-0 border-b border-border/80 px-4 py-4">
+            <div className="flex items-center gap-2 pr-8">
+              <SlidersHorizontal
+                aria-hidden="true"
+                className="size-4 text-muted-foreground"
+              />
+              <SheetTitle>Filters &amp; sort</SheetTitle>
+            </div>
+            <SheetDescription>
+              Narrow down videos by caption source, speaking speed, duration,
+              or practice status.
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4">
+            {/* Sort */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                Sort by
+              </h3>
+              <div
+                role="group"
+                aria-label="Sort videos"
+                className="flex flex-wrap gap-1.5"
+              >
+                {(
+                  [
+                    {
+                      value: "newest",
+                      label:
+                        viewType === "playlist" ? "Playlist order" : "Newest",
+                    },
+                    { value: "wpm_asc", label: "WPM: Low to high" },
+                    { value: "wpm_desc", label: "WPM: High to low" },
+                    { value: "duration_asc", label: "Shortest" },
+                    { value: "duration_desc", label: "Longest" },
+                    { value: "title_asc", label: "Title A to Z" },
+                  ] as Array<{ value: SortOption; label: string }>
+                ).map((opt) => {
+                  const selected = sortOption === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setSortOption(opt.value)}
+                      className={[
+                        "inline-flex min-h-10 items-center rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8 sm:px-2.5",
+                        selected
+                          ? "border-amber-600/45 bg-amber-500/12 text-amber-900 dark:border-amber-400/45 dark:bg-amber-400/15 dark:text-amber-200"
+                          : "border-border/80 bg-card text-muted-foreground hover:border-foreground/25 hover:bg-muted/50 hover:text-foreground",
+                      ].join(" ")}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Source */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                Caption source
+              </h3>
+              <div
+                role="group"
+                aria-label="Filter by caption source"
+                className="flex flex-wrap gap-1.5"
+              >
+                {(
+                  [
+                    { value: "all", label: "All sources" },
+                    { value: "manual", label: "Manual" },
+                    { value: "auto_generated", label: "Auto caption" },
+                    { value: "whisper_ai", label: "Local Whisper" },
+                  ] as Array<{ value: SourceFilter; label: string }>
+                ).map((opt) => {
+                  const selected = sourceFilter === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setSourceFilter(opt.value)}
+                      className={[
+                        "inline-flex min-h-10 items-center rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8 sm:px-2.5",
+                        selected
+                          ? "border-amber-600/45 bg-amber-500/12 text-amber-900 dark:border-amber-400/45 dark:bg-amber-400/15 dark:text-amber-200"
+                          : "border-border/80 bg-card text-muted-foreground hover:border-foreground/25 hover:bg-muted/50 hover:text-foreground",
+                      ].join(" ")}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Pace */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                Speaking pace (WPM)
+              </h3>
+              <div
+                role="group"
+                aria-label="Filter by speaking pace"
+                className="flex flex-wrap gap-1.5"
+              >
+                {(
+                  [
+                    { value: "all", label: "All speeds" },
+                    { value: "slow", label: "Slow (<150)" },
+                    { value: "medium", label: "Medium (150 to 185)" },
+                    { value: "fast", label: "Fast (>185)" },
+                  ] as Array<{ value: PaceFilter; label: string }>
+                ).map((opt) => {
+                  const selected = paceFilter === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setPaceFilter(opt.value)}
+                      className={[
+                        "inline-flex min-h-10 items-center rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8 sm:px-2.5",
+                        selected
+                          ? "border-amber-600/45 bg-amber-500/12 text-amber-900 dark:border-amber-400/45 dark:bg-amber-400/15 dark:text-amber-200"
+                          : "border-border/80 bg-card text-muted-foreground hover:border-foreground/25 hover:bg-muted/50 hover:text-foreground",
+                      ].join(" ")}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Duration */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                Duration
+              </h3>
+              <div
+                role="group"
+                aria-label="Filter by duration"
+                className="flex flex-wrap gap-1.5"
+              >
+                {(
+                  [
+                    { value: "all", label: "Any duration" },
+                    { value: "short", label: "Under 5 min" },
+                    { value: "medium", label: "5 to 15 min" },
+                    { value: "long", label: "Over 15 min" },
+                  ] as Array<{ value: DurationFilter; label: string }>
+                ).map((opt) => {
+                  const selected = durationFilter === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setDurationFilter(opt.value)}
+                      className={[
+                        "inline-flex min-h-10 items-center rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8 sm:px-2.5",
+                        selected
+                          ? "border-amber-600/45 bg-amber-500/12 text-amber-900 dark:border-amber-400/45 dark:bg-amber-400/15 dark:text-amber-200"
+                          : "border-border/80 bg-card text-muted-foreground hover:border-foreground/25 hover:bg-muted/50 hover:text-foreground",
+                      ].join(" ")}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Practice Status */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                Practice status
+              </h3>
+              <div
+                role="group"
+                aria-label="Filter by practice status"
+                className="flex flex-wrap gap-1.5"
+              >
+                {(
+                  [
+                    { value: "all", label: "All status" },
+                    { value: "new", label: "New" },
+                    { value: "in_progress", label: "In progress" },
+                    { value: "done", label: "Shadowed" },
+                  ] as Array<{ value: StatusFilter; label: string }>
+                ).map((opt) => {
+                  const selected = statusFilter === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setStatusFilter(opt.value)}
+                      className={[
+                        "inline-flex min-h-10 items-center rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8 sm:px-2.5",
+                        selected
+                          ? "border-amber-600/45 bg-amber-500/12 text-amber-900 dark:border-amber-400/45 dark:bg-amber-400/15 dark:text-amber-200"
+                          : "border-border/80 bg-card text-muted-foreground hover:border-foreground/25 hover:bg-muted/50 hover:text-foreground",
+                      ].join(" ")}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/80 bg-background/95 p-4">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={sheetFilterCount === 0 && !searchQuery.trim()}
+              onClick={resetFilters}
+              className="h-11 px-4 text-xs sm:h-9"
+            >
+              Reset all
+            </Button>
+            <Button
+              type="button"
+              onClick={() => setFiltersOpen(false)}
+              className="h-11 flex-1 px-4 text-xs sm:h-9"
+            >
+              Show {filteredVideos.length}{" "}
+              {filteredVideos.length === 1 ? "video" : "videos"}
+            </Button>
           </div>
         </SheetContent>
       </Sheet>
