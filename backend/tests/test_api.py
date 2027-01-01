@@ -33,7 +33,7 @@ def test_health_endpoint(tmp_path: Path) -> None:
     [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "https://yt-transcript.ext-ompe.workers.dev",
+        "https://verbatim.cikinodapz.dev",
     ],
 )
 def test_cors_headers_allowed_origins(tmp_path: Path, origin: str) -> None:

@@ -115,13 +115,13 @@ flowchart TD
 - [x] Integrasi lokal **`faster-whisper`** dengan akselerasi **NVIDIA CUDA GPU** (`int8_float16`, teruji di RTX 3050 4GB) + auto-fallback CPU, toggle **Always English (Local AI Fallback)**, background job polling progress `0%–100%`, dan cache lokal `{video_id}__en__whisper_ai.json`.
 
 ### Phase 4 — Cloudflare Production Backend & Remote Tunnel 🚧
-Status saat ini: Frontend + Cloudflare Worker + KV Cache sudah live di `https://yt-transcript.ext-ompe.workers.dev` dan sudah terhubung ke backend FastAPI lokal via **Cloudflare Tunnel (`cloudflared` + `BACKEND_ORIGIN`)**, lengkap dengan **auto-mirror ke KV Cache** agar transkrip yang sudah pernah diekstrak tetap bisa dibaca saat PC lokal sedang offline.
+Status saat ini: Frontend + Cloudflare Worker + KV Cache sudah live di `https://verbatim.cikinodapz.dev` dan sudah terhubung ke backend FastAPI lokal via **Cloudflare Tunnel (`cloudflared` + `BACKEND_ORIGIN`)**, lengkap dengan **auto-mirror ke KV Cache** agar transkrip yang sudah pernah diekstrak tetap bisa dibaca saat PC lokal sedang offline.
 
 **Progres & Backlog Selanjutnya:**
 - [x] **Cloudflare Tunnel (`cloudflared`) ke Backend FastAPI Lokal:**
-  - Env/secret `BACKEND_ORIGIN` (plus opsional `BACKEND_TOKEN`) di Cloudflare Worker (`worker/index.ts`) mem-proxy seluruh `/api/*` di `https://yt-transcript.ext-ompe.workers.dev` ke backend FastAPI lokal saat tunnel aktif, dengan fallback otomatis ke KV Cache & pesan status rapi saat tunnel offline.
-  - Akses dari HP/perangkat lain lewat URL live `workers.dev` kini memakai IP residential (bebas blokir bot YouTube) dan akselerasi GPU **RTX 3050 Whisper AI**, serta otomatis menyalin hasil transkrip ke Cloudflare KV di background (`ctx.waitUntil`).
-  - CORS di `backend/main.py` sudah mengizinkan `https://yt-transcript.ext-ompe.workers.dev` (plus env `CORS_ALLOW_ORIGINS`), dan `start.ps1 -Tunnel` (serta `-BackendOnly`, `-Port`, `-SkipWorkerSync`) otomatis menjalankan backend + `cloudflared` + sinkronisasi secret `BACKEND_ORIGIN` dalam 1 perintah.
+  - Env/secret `BACKEND_ORIGIN` (plus opsional `BACKEND_TOKEN`) di Cloudflare Worker (`worker/index.ts`) mem-proxy seluruh `/api/*` di `https://verbatim.cikinodapz.dev` ke backend FastAPI lokal saat tunnel aktif, dengan fallback otomatis ke KV Cache & pesan status rapi saat tunnel offline.
+  - Akses dari HP/perangkat lain lewat URL live `https://verbatim.cikinodapz.dev` kini memakai IP residential (bebas blokir bot YouTube) dan akselerasi GPU **RTX 3050 Whisper AI**, serta otomatis menyalin hasil transkrip ke Cloudflare KV di background (`ctx.waitUntil`).
+  - CORS di `backend/main.py` sudah mengizinkan `https://verbatim.cikinodapz.dev` (plus env `CORS_ALLOW_ORIGINS`), dan `start.ps1 -Tunnel` (serta `-BackendOnly`, `-Port`, `-SkipWorkerSync`) otomatis menjalankan backend + `cloudflared` + sinkronisasi secret `BACKEND_ORIGIN` dalam 1 perintah.
 - [x] **Windows Auto-Start (`autostart.ps1`):**
   - Scheduled Task `VerbatimYTTranscriptTunnel` otomatis menyalakan backend + `cloudflared` + sync `BACKEND_ORIGIN` 10 detik setelah login Windows (silent tanpa flash terminal, aman saat baterai, tunggu Wi-Fi otomatis, auto-restart setelah sleep).
 - [ ] **Custom Backend URL Setting (Opsional di UI):**
