@@ -6,7 +6,7 @@
     Launches the FastAPI backend on http://127.0.0.1:8000 and the Next.js frontend
     on http://localhost:3000 in one command. Pass -Tunnel to expose the local FastAPI
     backend through a Cloudflare Quick Tunnel (cloudflared) and automatically sync
-    BACKEND_ORIGIN to the live Cloudflare Worker (https://yt-transcript.ext-ompe.workers.dev).
+    BACKEND_ORIGIN to the live Cloudflare Worker (https://verbatim.cikinodapz.dev).
     Press Ctrl+C to stop all processes cleanly.
 
 .PARAMETER Prod
@@ -53,7 +53,7 @@ $BackendDir = Join-Path $RootDir "backend"
 $FrontendDir = Join-Path $RootDir "frontend"
 $UvicornExe = Join-Path $BackendDir ".venv\Scripts\uvicorn.exe"
 $NodeModules = Join-Path $FrontendDir "node_modules"
-$LiveWorkerUrl = "https://yt-transcript.ext-ompe.workers.dev"
+$LiveWorkerUrl = "https://verbatim.cikinodapz.dev"
 
 function Write-StudioLog {
     param(

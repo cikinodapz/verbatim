@@ -5,7 +5,7 @@
 .DESCRIPTION
     Registers a silent Windows Scheduled Task (runs at user login with no console flash,
     works on battery, auto-restarts after sleep/network reconnect) so
-    https://yt-transcript.ext-ompe.workers.dev connects to your local FastAPI + GPU Whisper AI
+    https://verbatim.cikinodapz.dev connects to your local FastAPI + GPU Whisper AI
     automatically whenever your laptop turns on.
 
 .EXAMPLE
@@ -29,7 +29,7 @@ $StartScript = Join-Path $RootDir "start.ps1"
 $StateDir = Join-Path $env:LOCALAPPDATA "yt-transcript"
 $LogFile = Join-Path $StateDir "tunnel-autostart.log"
 $VbsLauncher = Join-Path $StateDir "launch-tunnel.vbs"
-$LiveWorkerUrl = "https://yt-transcript.ext-ompe.workers.dev"
+$LiveWorkerUrl = "https://verbatim.cikinodapz.dev"
 
 if (-not $Install -and -not $Uninstall -and -not $Status) {
     $Status = $true
@@ -109,7 +109,7 @@ WshShell.Run "$escapedCmd", 0, True
         -Action $action `
         -Trigger $trigger `
         -Settings $settings `
-        -Description "Auto-starts Verbatim YouTube Transcript FastAPI backend + Cloudflare Tunnel for https://yt-transcript.ext-ompe.workers.dev" `
+        -Description "Auto-starts Verbatim YouTube Transcript FastAPI backend + Cloudflare Tunnel for https://verbatim.cikinodapz.dev" `
         -Force | Out-Null
 
     Write-Host "[autostart] Registered Scheduled Task '$TaskName' (AtLogOn +10s, silent, battery-safe)." -ForegroundColor Green

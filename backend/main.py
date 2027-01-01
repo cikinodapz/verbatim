@@ -49,6 +49,7 @@ from services.youtube_parser import (
 DEFAULT_CORS_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "https://verbatim.cikinodapz.dev",
     "https://yt-transcript.ext-ompe.workers.dev",
 ]
 

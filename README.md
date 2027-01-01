@@ -38,10 +38,10 @@ Web app untuk mengekstrak transkrip YouTube **100% strict verbatim** (0% perubah
 ## Cloudflare Live Deployment & Remote Tunnel ✅
 Detail lengkap ada di [PLAN.md](./PLAN.md#phase-4--cloudflare-production-backend--remote-tunnel-).
 
-- **Live URL:** `https://yt-transcript.ext-ompe.workers.dev`
+- **Live URL:** `https://verbatim.cikinodapz.dev`
 - **Cloudflare Tunnel (`start.ps1 -Tunnel`):**
   - [x] Cloudflare Worker (`worker/index.ts`) otomatis mem-proxy `/api/*` ke `BACKEND_ORIGIN` (FastAPI lokal via `cloudflared`), lengkap dengan GPU **RTX 3050 Whisper AI**, bebas blokir bot YouTube, dan **background auto-mirror ke KV Cache** agar video yang sudah diekstrak tetap bisa dibuka dari HP/perangkat lain saat PC lokal sedang offline.
-  - [x] CORS di `backend/main.py` mengizinkan `https://yt-transcript.ext-ompe.workers.dev` (+ env opsional `CORS_ALLOW_ORIGINS`), dan `.\start.ps1 -Tunnel` otomatis menyalakan tunnel + update secret `BACKEND_ORIGIN` via Wrangler.
+  - [x] CORS di `backend/main.py` mengizinkan `https://verbatim.cikinodapz.dev` (+ env opsional `CORS_ALLOW_ORIGINS`), dan `.\start.ps1 -Tunnel` otomatis menyalakan tunnel + update secret `BACKEND_ORIGIN` via Wrangler.
 - **Backlog Opsional:**
   - [ ] Opsi **Custom Backend URL** di UI (`localStorage`).
   - [ ] Selector model Whisper di UI (`small.en` / `medium.en` / `large-v3-turbo`) & integrasi synced lyrics (`LRCLIB`) untuk video musik standar.
@@ -80,7 +80,7 @@ Untuk menjalankan mode production (setelah `cd frontend; npm run build`):
 ```powershell
 .\start.ps1 -Prod
 ```
-Untuk menghubungkan web live Cloudflare (`https://yt-transcript.ext-ompe.workers.dev`) ke backend lokal + GPU Whisper AI via **Cloudflare Tunnel** (bisa diakses dari HP/perangkat lain):
+Untuk menghubungkan web live Cloudflare (`https://verbatim.cikinodapz.dev`) ke backend lokal + GPU Whisper AI via **Cloudflare Tunnel** (bisa diakses dari HP/perangkat lain):
 ```powershell
 .\start.ps1 -Tunnel
 ```

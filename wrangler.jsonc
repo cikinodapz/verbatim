@@ -14,5 +14,11 @@
       "binding": "TRANSCRIPT_CACHE",
       "id": "d9ae1dca5c4b42b3bd19c9a828245b04"
     }
+  ],
+  "routes": [
+    {
+      "pattern": "verbatim.cikinodapz.dev",
+      "custom_domain": true
+    }
   ]
 }
