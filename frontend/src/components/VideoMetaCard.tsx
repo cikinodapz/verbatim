@@ -8,6 +8,7 @@ import {
   ExternalLink,
   FileText,
   Gauge,
+  ListMusic,
   ListOrdered,
   RefreshCw,
   ShieldCheck,
@@ -30,6 +31,8 @@ interface VideoMetaCardProps {
   whisperAvailable?: boolean;
   isWhisperRunning?: boolean;
   onTranscribeWhisper?: () => void;
+  savedPlaylistCount?: number;
+  onOpenPlaylistPicker?: () => void;
 }
 
 export function VideoMetaCard({
@@ -39,6 +42,8 @@ export function VideoMetaCard({
   whisperAvailable = false,
   isWhisperRunning = false,
   onTranscribeWhisper,
+  savedPlaylistCount = 0,
+  onOpenPlaylistPicker,
 }: VideoMetaCardProps) {
   const isManual = transcript.source_type === "manual";
   const isWhisper = transcript.source_type === "whisper_ai";
@@ -152,7 +157,23 @@ export function VideoMetaCard({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-2 self-end sm:self-center">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 self-end sm:self-center">
+          {onOpenPlaylistPicker && (
+            <Button
+              type="button"
+              variant={savedPlaylistCount > 0 ? "secondary" : "outline"}
+              size="sm"
+              onClick={onOpenPlaylistPicker}
+              className="h-10 gap-1.5 px-3 sm:h-8 sm:px-2.5"
+            >
+              <ListMusic aria-hidden="true" className="size-3.5" />
+              <span>
+                {savedPlaylistCount > 0
+                  ? `In ${savedPlaylistCount} ${savedPlaylistCount === 1 ? "playlist" : "playlists"}`
+                  : "Save to playlist"}
+              </span>
+            </Button>
+          )}
           {whisperAvailable && onTranscribeWhisper && !isWhisper && (
             <Tooltip>
               <TooltipTrigger

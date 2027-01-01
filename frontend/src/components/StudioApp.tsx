@@ -1,16 +1,21 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   AudioLines,
   Bookmark,
   BookOpen,
   Captions,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Columns2,
   Cpu,
   History,
+  ListMusic,
   Loader2,
   Maximize2,
   Minimize2,
@@ -43,6 +48,9 @@ import { TranscriptViewer } from "@/components/TranscriptViewer";
 import { HistorySidebar } from "@/components/HistorySidebar";
 import { TopicPacks } from "@/components/TopicPacks";
 import { SavedLinesDrawer } from "@/components/SavedLinesDrawer";
+import { AppHeaderNav } from "@/components/AppHeaderNav";
+import { PlaylistPickerSheet } from "@/components/PlaylistPickerSheet";
+import { TOPIC_PACKS } from "@/data/topicPacks";
 import {
   ApiError,
   checkHealth,
@@ -74,11 +82,28 @@ import {
   toggleVideoTag,
 } from "@/lib/practiceStorage";
 import {
+  addVideoToPlaylist,
+  createPlaylist,
+  getPlaylistsContainingVideo,
+  getVideoPracticeStatus,
+  loadPlaylists,
+  loadVideoProgress,
+  PLAYLISTS_STORAGE_KEY,
+  savePlaylists,
+  saveVideoProgress,
+  setVideoPracticeStatus,
+  toggleVideoInPlaylist,
+  toPlaylistVideoItem,
+  VIDEO_PROGRESS_STORAGE_KEY,
+} from "@/lib/libraryStorage";
+import {
   DEFAULT_LAYOUT_CONFIG,
   type ExportOptions,
   type HistoryItem,
   type HistoryTagMap,
   type LoopRange,
+  type PlaylistVideoItem,
+  type PracticeStatus,
   type SavedLineItem,
   type ShadowingLayoutPreset,
   type SourceType,
@@ -88,6 +113,8 @@ import {
   type TranscriptFontSize,
   type TranscriptResponse,
   type TranscriptSegment,
+  type UserPlaylist,
+  type VideoProgressMap,
   type WhisperJobResponse,
   type WhisperStatusResponse,
 } from "@/types/transcript";
@@ -158,12 +185,20 @@ function parseStoredLayoutConfig(raw: string | null): StudioLayoutConfig {
 }
 
 export function StudioApp() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = React.useSyncExternalStore(
     () => () => {},
     () => true,
     () => false
   );
+
+  // URL deep-link params (used by /library queue & bookmarks)
+  const queryVideoId = searchParams.get("v")?.trim() ?? "";
+  const queryStartRaw = searchParams.get("t");
+  const queryPlaylistId = searchParams.get("playlist")?.trim() ?? "";
+  const queryCategoryId = searchParams.get("cat")?.trim() ?? "";
 
   // Connection & history state
   const [apiStatus, setApiStatus] = React.useState<
@@ -194,6 +229,71 @@ export function StudioApp() {
   const [historyError, setHistoryError] = React.useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [savedLinesOpen, setSavedLinesOpen] = React.useState(false);
+  const [playlistPickerOpen, setPlaylistPickerOpen] = React.useState(false);
+
+  // Custom playlists & practice status (synced with /library via localStorage)
+  const [playlistsOverride, setPlaylistsOverride] = React.useState<
+    UserPlaylist[] | null
+  >(null);
+  const storedPlaylistsRaw = React.useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        return window.localStorage.getItem(PLAYLISTS_STORAGE_KEY);
+      } catch {
+        return null;
+      }
+    },
+    () => null
+  );
+  const playlists = React.useMemo<UserPlaylist[]>(
+    () => playlistsOverride ?? (storedPlaylistsRaw ? loadPlaylists() : []),
+    [playlistsOverride, storedPlaylistsRaw]
+  );
+
+  const [videoProgressOverride, setVideoProgressOverride] =
+    React.useState<VideoProgressMap | null>(null);
+  const storedProgressRaw = React.useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        return window.localStorage.getItem(VIDEO_PROGRESS_STORAGE_KEY);
+      } catch {
+        return null;
+      }
+    },
+    () => null
+  );
+  const videoProgress = React.useMemo<VideoProgressMap>(
+    () =>
+      videoProgressOverride ??
+      (storedProgressRaw ? loadVideoProgress() : {}),
+    [videoProgressOverride, storedProgressRaw]
+  );
+
+  const setPlaylists = React.useCallback(
+    (updater: UserPlaylist[] | ((prev: UserPlaylist[]) => UserPlaylist[])) => {
+      setPlaylistsOverride((prev) => {
+        const base = prev ?? loadPlaylists();
+        return typeof updater === "function" ? updater(base) : updater;
+      });
+    },
+    []
+  );
+
+  const setVideoProgress = React.useCallback(
+    (
+      updater:
+        | VideoProgressMap
+        | ((prev: VideoProgressMap) => VideoProgressMap)
+    ) => {
+      setVideoProgressOverride((prev) => {
+        const base = prev ?? loadVideoProgress();
+        return typeof updater === "function" ? updater(base) : updater;
+      });
+    },
+    []
+  );
 
   // SSR-safe localStorage state for history tags & saved difficult lines
   const [historyTagsOverride, setHistoryTagsOverride] =
@@ -326,6 +426,7 @@ export function StudioApp() {
     start: number;
     text?: string;
   } | null>(null);
+  const lastDeepLinkKeyRef = React.useRef<string>("");
 
   const handleToggleAlwaysEnglish = React.useCallback((checked: boolean) => {
     setAlwaysEnglishOverride(checked);
@@ -622,6 +723,174 @@ export function StudioApp() {
       runExtraction(submittedUrl, { prefer_manual: true });
     },
     [runExtraction]
+  );
+
+  const handleToggleInPlaylist = React.useCallback(
+    (playlistId: string, video: PlaylistVideoItem) => {
+      setPlaylists((prev) => {
+        const { playlists: next, added } = toggleVideoInPlaylist(
+          prev,
+          playlistId,
+          video
+        );
+        savePlaylists(next);
+        const target = next.find((pl) => pl.id === playlistId);
+        if (target) {
+          toast.success(
+            added
+              ? `Added to "${target.name}"`
+              : `Removed from "${target.name}"`
+          );
+        }
+        return next;
+      });
+    },
+    [setPlaylists]
+  );
+
+  const handleCreatePlaylistAndAdd = React.useCallback(
+    (name: string, video: PlaylistVideoItem) => {
+      setPlaylists((prev) => {
+        const { playlists: withNew, created } = createPlaylist(prev, name);
+        const next = addVideoToPlaylist(withNew, created.id, video);
+        savePlaylists(next);
+        toast.success(`Created "${created.name}" and added video`);
+        return next;
+      });
+    },
+    [setPlaylists]
+  );
+
+  const handlePracticeStatusChange = React.useCallback(
+    (videoId: string, status: PracticeStatus) => {
+      setVideoProgress((prev) => {
+        const next = setVideoPracticeStatus(prev, videoId, status);
+        saveVideoProgress(next);
+        return next;
+      });
+    },
+    [setVideoProgress]
+  );
+
+  // Auto-load video when opened with /?v=VIDEO_ID (e.g. from /library or Saved Lines)
+  React.useEffect(() => {
+    if (!queryVideoId) {
+      lastDeepLinkKeyRef.current = "";
+      return;
+    }
+    const parsedStart =
+      queryStartRaw !== null ? Number.parseFloat(queryStartRaw) : NaN;
+    const key = `${queryVideoId}::${Number.isFinite(parsedStart) ? parsedStart : ""}`;
+    if (lastDeepLinkKeyRef.current === key) return;
+
+    const timer = window.setTimeout(() => {
+      if (lastDeepLinkKeyRef.current === key) return;
+      lastDeepLinkKeyRef.current = key;
+      const targetUrl = `https://www.youtube.com/watch?v=${queryVideoId}`;
+      setUrlInput(targetUrl);
+
+      if (Number.isFinite(parsedStart) && parsedStart >= 0) {
+        pendingSeekRef.current = {
+          videoId: queryVideoId,
+          start: parsedStart,
+        };
+        setMode("studio");
+      } else {
+        pendingSeekRef.current = null;
+      }
+
+      if (transcript && transcript.video_id === queryVideoId) {
+        if (Number.isFinite(parsedStart) && parsedStart >= 0) {
+          const idx = findMatchingSegmentIndex(
+            transcript.segments,
+            parsedStart
+          );
+          setActiveSegmentIndex(idx);
+          playerRef.current?.seekTo(parsedStart, true);
+        }
+        return;
+      }
+
+      runExtraction(targetUrl, { prefer_manual: true });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [queryVideoId, queryStartRaw, transcript, runExtraction]);
+
+  // Active queue context when launched from a playlist or starter category
+  const activeQueue = React.useMemo(() => {
+    if (queryPlaylistId) {
+      const playlist = playlists.find((pl) => pl.id === queryPlaylistId);
+      if (playlist && playlist.videos.length > 0) {
+        const currentIndex = playlist.videos.findIndex(
+          (v) => v.video_id === (transcript?.video_id ?? queryVideoId)
+        );
+        return {
+          kind: "playlist" as const,
+          id: playlist.id,
+          name: playlist.name,
+          libraryHref: `/library?view=playlist&id=${playlist.id}`,
+          items: playlist.videos.map((v) => ({
+            video_id: v.video_id,
+            title: v.title,
+          })),
+          currentIndex,
+        };
+      }
+    }
+
+    if (queryCategoryId) {
+      const pack = TOPIC_PACKS.find((p) => p.id === queryCategoryId);
+      if (pack && pack.videos.length > 0) {
+        const currentIndex = pack.videos.findIndex(
+          (v) => v.video_id === (transcript?.video_id ?? queryVideoId)
+        );
+        return {
+          kind: "category" as const,
+          id: pack.id,
+          name: pack.label,
+          libraryHref: `/library?view=category&id=${pack.id}`,
+          items: pack.videos.map((v) => ({
+            video_id: v.video_id,
+            title: v.title,
+          })),
+          currentIndex,
+        };
+      }
+    }
+
+    return null;
+  }, [queryPlaylistId, queryCategoryId, playlists, transcript, queryVideoId]);
+
+  const handleQueueStep = React.useCallback(
+    (delta: -1 | 1) => {
+      if (!activeQueue || activeQueue.currentIndex < 0) return;
+      const nextIdx = activeQueue.currentIndex + delta;
+      const nextVideo = activeQueue.items[nextIdx];
+      if (!nextVideo) return;
+      const params = new URLSearchParams();
+      params.set("v", nextVideo.video_id);
+      if (activeQueue.kind === "playlist") {
+        params.set("playlist", activeQueue.id);
+      } else {
+        params.set("cat", activeQueue.id);
+      }
+      router.push(`/?${params.toString()}`);
+    },
+    [activeQueue, router]
+  );
+
+  const activePlaylistCount = React.useMemo(
+    () =>
+      transcript
+        ? getPlaylistsContainingVideo(playlists, transcript.video_id).length
+        : 0,
+    [playlists, transcript]
+  );
+
+  const activePickerVideo = React.useMemo(
+    () => (transcript ? toPlaylistVideoItem(transcript) : null),
+    [transcript]
   );
 
   const handleSelectStarterVideo = React.useCallback(
@@ -1153,28 +1422,32 @@ export function StudioApp() {
       {/* Sticky Minimal Studio Header */}
       <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
-          {/* Brand */}
-          <div className="flex items-center gap-2.5">
+          {/* Brand + Primary Nav */}
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => {
                 setTranscript(null);
                 setErrorMessage(null);
+                if (queryVideoId || queryPlaylistId || queryCategoryId) {
+                  router.push("/");
+                }
               }}
               className="flex min-h-11 items-center gap-2 rounded-md text-left transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0"
             >
               <span className="flex size-8 items-center justify-center rounded-lg bg-foreground text-background">
                 <AudioLines aria-hidden="true" className="size-4" />
               </span>
-              <div className="leading-tight">
+              <div className="hidden leading-tight sm:block">
                 <span className="block text-sm font-semibold tracking-tight">
                   Verbatim
                 </span>
-                <span className="hidden text-[11px] text-muted-foreground sm:block">
+                <span className="hidden text-[11px] text-muted-foreground lg:block">
                   English shadowing studio
                 </span>
               </div>
             </button>
+            <AppHeaderNav active="studio" />
           </div>
 
           {/* Center: Mode Switcher (when a transcript is loaded) */}
@@ -1622,6 +1895,54 @@ export function StudioApp() {
                   </div>
                 )}
 
+                {activeQueue && activeQueue.currentIndex >= 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-600/30 bg-amber-500/8 px-3 py-2 text-xs dark:border-amber-400/30 dark:bg-amber-400/10">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <ListMusic
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 text-amber-800 dark:text-amber-300"
+                      />
+                      <Link
+                        href={activeQueue.libraryHref}
+                        className="truncate font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {activeQueue.name}
+                      </Link>
+                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+                        {activeQueue.currentIndex + 1} /{" "}
+                        {activeQueue.items.length}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={activeQueue.currentIndex <= 0}
+                        onClick={() => handleQueueStep(-1)}
+                        className="h-9 gap-1 px-2.5 sm:h-7 sm:px-2"
+                      >
+                        <ChevronLeft aria-hidden="true" className="size-3.5" />
+                        Prev
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={
+                          activeQueue.currentIndex >=
+                          activeQueue.items.length - 1
+                        }
+                        onClick={() => handleQueueStep(1)}
+                        className="h-9 gap-1 px-2.5 sm:h-7 sm:px-2"
+                      >
+                        Next
+                        <ChevronRight aria-hidden="true" className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 <VideoMetaCard
                   transcript={transcript}
                   isRefreshing={isRefreshing}
@@ -1629,6 +1950,8 @@ export function StudioApp() {
                   whisperAvailable={Boolean(whisperStatus?.available)}
                   isWhisperRunning={Boolean(whisperJob)}
                   onTranscribeWhisper={() => handleManualWhisperTranscribe()}
+                  savedPlaylistCount={activePlaylistCount}
+                  onOpenPlaylistPicker={() => setPlaylistPickerOpen(true)}
                 />
 
                 <ExportToolbar
@@ -1791,6 +2114,21 @@ export function StudioApp() {
         onJumpToLine={handleJumpToSavedLine}
         onRemoveLine={handleRemoveSavedLine}
         onClearAll={handleClearAllSavedLines}
+      />
+
+      <PlaylistPickerSheet
+        open={playlistPickerOpen}
+        onOpenChange={setPlaylistPickerOpen}
+        video={activePickerVideo}
+        playlists={playlists}
+        status={
+          activePickerVideo
+            ? getVideoPracticeStatus(videoProgress, activePickerVideo.video_id)
+            : "new"
+        }
+        onStatusChange={handlePracticeStatusChange}
+        onToggleInPlaylist={handleToggleInPlaylist}
+        onCreatePlaylistAndAdd={handleCreatePlaylistAndAdd}
       />
     </div>
   );

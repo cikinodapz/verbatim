@@ -180,3 +180,58 @@ export interface SavedLineItem {
 }
 
 export type HistoryTagMap = Record<string, string[]>;
+
+export type PracticeStatus = "new" | "in_progress" | "done";
+
+export interface PlaylistVideoItem {
+  video_id: string;
+  title: string;
+  channel: string;
+  thumbnail_url: string;
+  duration_seconds: number;
+  estimated_wpm: number;
+  source_type: SourceType;
+  focus_note?: string;
+  added_at: string;
+}
+
+export interface UserPlaylist {
+  id: string;
+  name: string;
+  description: string;
+  created_at: string;
+  updated_at: string;
+  videos: PlaylistVideoItem[];
+}
+
+export type VideoProgressMap = Record<string, PracticeStatus>;
+
+export type LibraryViewType = "all" | "category" | "playlist" | "tag" | "saved";
+
+export interface LibraryVideoEntry {
+  video_id: string;
+  title: string;
+  channel: string;
+  thumbnail_url: string;
+  duration_seconds: number;
+  estimated_wpm: number;
+  source_type: SourceType;
+  language?: string;
+  language_name?: string;
+  word_count?: number;
+  extracted_at?: string;
+  focus_note?: string;
+  is_cached: boolean;
+  is_starter: boolean;
+  starter_category_ids: TopicPackId[];
+  added_at?: string;
+}
+
+export interface LibraryExportPayload {
+  version: 1;
+  exported_at: string;
+  playlists: UserPlaylist[];
+  video_progress: VideoProgressMap;
+  history_tags?: HistoryTagMap;
+  saved_lines?: SavedLineItem[];
+}

@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Captions,
   Clock,
   Cpu,
   Gauge,
+  Library,
   Loader2,
   Play,
   ShieldCheck,
@@ -73,16 +75,25 @@ export function TopicPacks({
       aria-labelledby="practice-starter-packs-heading"
       className="mt-10 space-y-3"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2
-          id="practice-starter-packs-heading"
-          className="text-xs font-medium text-muted-foreground"
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-0.5">
+          <h2
+            id="practice-starter-packs-heading"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Practice starter packs
+          </h2>
+          <span className="block text-[11px] text-muted-foreground">
+            Pick a topic to start shadowing
+          </span>
+        </div>
+        <Link
+          href={`/library?view=category&id=${activePack.id}`}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border/80 bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-7"
         >
-          Practice starter packs
-        </h2>
-        <span className="text-[11px] text-muted-foreground">
-          Pick a topic to start shadowing
-        </span>
+          <Library aria-hidden="true" className="size-3.5 text-muted-foreground" />
+          <span>Open full Library</span>
+        </Link>
       </div>
 
       {/* Category tabs that wrap cleanly on mobile without horizontal overflow */}
