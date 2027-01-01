@@ -13,6 +13,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Columns2,
   Copy,
   Cpu,
   Download,
@@ -38,7 +39,6 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { AppHeaderNav } from "@/components/AppHeaderNav";
 import { PlaylistFormDialog } from "@/components/PlaylistFormDialog";
 import { PlaylistPickerSheet } from "@/components/PlaylistPickerSheet";
 import { Badge } from "@/components/ui/badge";
@@ -1160,7 +1160,7 @@ export function LibraryPage() {
       {/* Sticky Header matching Studio */}
       <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <Link
               href="/"
               className="flex min-h-11 items-center gap-2 rounded-md text-left transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0"
@@ -1168,20 +1168,27 @@ export function LibraryPage() {
               <span className="flex size-8 items-center justify-center rounded-lg bg-foreground text-background">
                 <AudioLines aria-hidden="true" className="size-4" />
               </span>
-              <div className="hidden leading-tight sm:block">
+              <div className="leading-tight">
                 <span className="block text-sm font-semibold tracking-tight">
                   Verbatim
                 </span>
-                <span className="block text-[11px] text-muted-foreground">
+                <span className="hidden text-[11px] text-muted-foreground sm:block">
                   English shadowing studio
                 </span>
               </div>
             </Link>
-
-            <AppHeaderNav active="library" />
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <Link
+              href="/"
+              aria-label="Back to Studio"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
+            >
+              <Columns2 aria-hidden="true" className="size-3.5" />
+              <span className="hidden sm:inline">Studio</span>
+            </Link>
+
             <Button
               type="button"
               variant="outline"

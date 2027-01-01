@@ -15,6 +15,7 @@ import {
   Columns2,
   Cpu,
   History,
+  Library,
   ListMusic,
   Loader2,
   Maximize2,
@@ -48,7 +49,6 @@ import { TranscriptViewer } from "@/components/TranscriptViewer";
 import { HistorySidebar } from "@/components/HistorySidebar";
 import { TopicPacks } from "@/components/TopicPacks";
 import { SavedLinesDrawer } from "@/components/SavedLinesDrawer";
-import { AppHeaderNav } from "@/components/AppHeaderNav";
 import { PlaylistPickerSheet } from "@/components/PlaylistPickerSheet";
 import { TOPIC_PACKS } from "@/data/topicPacks";
 import {
@@ -1422,8 +1422,8 @@ export function StudioApp() {
       {/* Sticky Minimal Studio Header */}
       <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
-          {/* Brand + Primary Nav */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          {/* Brand */}
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => {
@@ -1438,16 +1438,15 @@ export function StudioApp() {
               <span className="flex size-8 items-center justify-center rounded-lg bg-foreground text-background">
                 <AudioLines aria-hidden="true" className="size-4" />
               </span>
-              <div className="hidden leading-tight sm:block">
+              <div className="leading-tight">
                 <span className="block text-sm font-semibold tracking-tight">
                   Verbatim
                 </span>
-                <span className="hidden text-[11px] text-muted-foreground lg:block">
+                <span className="hidden text-[11px] text-muted-foreground sm:block">
                   English shadowing studio
                 </span>
               </div>
             </button>
-            <AppHeaderNav active="studio" />
           </div>
 
           {/* Center: Mode Switcher (when a transcript is loaded) */}
@@ -1554,6 +1553,15 @@ export function StudioApp() {
                   : "Transcript API unreachable. Check your local backend or Cloudflare Tunnel."}
               </TooltipContent>
             </Tooltip>
+
+            <Link
+              href="/library"
+              aria-label="Open Library and playlists"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
+            >
+              <Library aria-hidden="true" className="size-3.5" />
+              <span className="hidden sm:inline">Library</span>
+            </Link>
 
             <Button
               type="button"
