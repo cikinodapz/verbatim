@@ -1518,41 +1518,25 @@ export function StudioApp() {
               </>
             )}
 
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <span className="hidden items-center gap-1.5 px-2 py-1 text-[11px] text-muted-foreground md:inline-flex" />
-                }
-              >
-                <span
-                  aria-hidden="true"
-                  className={[
-                    "size-1.5 rounded-full",
-                    apiStatus === "online"
-                      ? "bg-emerald-600 dark:bg-emerald-400"
-                      : apiStatus === "offline"
-                        ? "bg-amber-600 dark:bg-amber-400"
-                        : "bg-muted-foreground/60",
-                  ].join(" ")}
-                />
-                <span>
-                  {apiStatus === "online"
-                    ? whisperStatus?.available
-                      ? `Ready (${whisperStatus.device === "cuda" ? "GPU" : "CPU"})`
-                      : "Ready"
-                    : apiStatus === "offline"
-                      ? "API offline"
-                      : "Checking..."}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>
-                {apiStatus === "online"
-                  ? whisperStatus?.available
-                    ? `Transcript API connected. Local Whisper (${whisperStatus.model_name}) ready on ${whisperStatus.gpu_name || whisperStatus.device.toUpperCase()}, no API key required.`
-                    : "Transcript API connected."
-                  : "Transcript API unreachable. Check your local backend or Cloudflare Tunnel."}
-              </TooltipContent>
-            </Tooltip>
+            {apiStatus === "offline" && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <span className="hidden items-center gap-1.5 px-2 py-1 text-[11px] font-medium text-amber-800 dark:text-amber-300 md:inline-flex" />
+                  }
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-amber-600 dark:bg-amber-400"
+                  />
+                  <span>API offline</span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Transcript API unreachable. Check your local backend or
+                  Cloudflare Tunnel.
+                </TooltipContent>
+              </Tooltip>
+            )}
 
             <Link
               href="/library"
